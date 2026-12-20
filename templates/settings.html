@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reminder Settings</title><link rel="stylesheet" href="{{ url_for('static',filename='style.css') }}"></head>
+<body class="standalone"><main class="standalone-wrap"><a href="{{ url_for('index') }}" class="back-link">← Back to dashboard</a>
+{% with messages=get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}{% endwith %}
+<section class="panel standalone-panel"><p class="eyebrow">NOTIFICATIONS</p><h1>Expiry Reminder Settings</h1><p class="muted">Choose a language and configure SMS or voice reminders. The daily worker must be running for scheduled reminders.</p>
+<form method="POST"><div class="form-grid">
+<label class="wide">Your phone number<input name="phone" value="{{ settings.phone }}" placeholder="+91XXXXXXXXXX"></label>
+<label class="wide">Reminder language<select name="language">{% for code,name in languages.items() %}<option value="{{ code }}" {% if settings.language==code %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+<label class="check wide"><input type="checkbox" name="sms_enabled" {% if settings.sms_enabled %}checked{% endif %}> Enable SMS reminders</label>
+<label class="check wide"><input type="checkbox" name="call_enabled" {% if settings.call_enabled %}checked{% endif %}> Enable automated voice calls</label>
+<hr class="wide"><h3 class="wide">Optional family contact</h3>
+<label class="wide">Family member phone<input name="family_phone" value="{{ settings.family_phone }}" placeholder="+91XXXXXXXXXX"></label>
+<label class="check wide"><input type="checkbox" name="family_enabled" {% if settings.family_enabled %}checked{% endif %}> Send expiry alerts to this family member (with their consent)</label>
+</div><p class="hint">Scheduled alerts are checked 30, 15, 7, 3 and 1 day before expiry, and on the expiry date. SMS/calls require provider credentials, account approval and successful delivery support in your region.</p>
+<button class="primary-btn" type="submit">Save Settings</button></form></section>
+<section class="panel standalone-panel"><h2>Reminder History</h2><div class="table-wrap"><table><thead><tr><th>DATE</th><th>MEDICINE ID</th><th>CHANNEL</th><th>RECIPIENT</th><th>STATUS</th></tr></thead><tbody>
+{% for item in history %}<tr><td>{{ item.created_at }}</td><td>{{ item.medicine_id }}</td><td>{{ item.channel }}</td><td>{{ item.recipient }}</td><td>{{ item.status }}</td></tr>{% else %}<tr><td colspan="5">No reminder attempts recorded yet.</td></tr>{% endfor %}
+</tbody></table></div></section></main></body></html>

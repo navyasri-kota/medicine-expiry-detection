@@ -1,0 +1,21 @@
+# Virtual environments
+venv/
+venv312/
+venv315/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Secret files
+.env
+
+# Uploaded images
+uploads/*
+
+# Database
+*.db
+*.sqlite3
+
+# VS Code
+.vscode/

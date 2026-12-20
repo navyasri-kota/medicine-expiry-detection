@@ -1,0 +1,686 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Medicine Expiry | MedGuard Dashboard</title>
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+  <!-- Existing JavaScript -->
+  <script defer src="{{ url_for('static', filename='app.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='notifications.js') }}"></script>
+
+  <!-- New Voice Assistant JavaScript -->
+  <script defer src="{{ url_for('static', filename='voice-assistant.js') }}"></script>
+</head>
+
+<body>
+<div class="app-shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+
+    <a class="brand" href="{{ url_for('index') }}">
+      <span class="brand-mark">✚</span>
+      <span>MedGuard</span>
+    </a>
+
+    <div class="nav-label">WORKSPACE</div>
+
+    <a class="nav-item active" href="{{ url_for('index') }}">▦ <span>Dashboard</span></a>
+    <a class="nav-item" href="#medicine-section">♢ <span>My Medicines</span></a>
+    <a class="nav-item" href="#upcoming-section">♧ <span>Expiry Reminders</span></a>
+    <a class="nav-item" href="#voiceAssistant">🎙️ <span>Voice Assistant</span></a>
+    <a class="nav-item" href="#notification-section">🔔 <span>Notifications</span></a>
+    <a class="nav-item" href="{{ url_for('settings') }}">⚙ <span>Settings</span></a>
+    <a class="nav-item" href="{{ url_for('disposal') }}">▤ <span>Safe Disposal</span></a>
+
+    <div class="sidebar-bottom">
+      <div class="help-card">
+        <strong>Stay medicine-safe</strong>
+        <p>Check expiry dates before using medicines.</p>
+        <a href="{{ url_for('disposal') }}">Disposal guide →</a>
+      </div>
+      <small>MEDGUARD · LOCAL VERSION</small>
+    </div>
+
+  </aside>
+
+  <!-- MAIN AREA -->
+  <main class="main-area">
+
+    <!-- TOPBAR -->
+    <header class="topbar">
+
+      <button class="icon-btn mobile-menu" id="menuToggle" aria-label="Open menu">☰</button>
+
+      <div class="search-wrap">
+        <span>⌕</span>
+        <input id="globalSearch" type="search"
+               placeholder="Search medicines, batch number...">
+      </div>
+
+      <div class="top-actions">
+        <span class="today-label">
+          {{ now if now else "Medicine safety dashboard" }}
+        </span>
+        <a class="avatar" href="{{ url_for('settings') }}">M</a>
+      </div>
+
+    </header>
+
+    <div class="content">
+
+      <!-- FLASH MESSAGES -->
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endwith %}
+
+      <!-- WELCOME -->
+      <section class="welcome-row">
+
+        <div>
+          <p class="eyebrow">OVERVIEW</p>
+          <h1>Good day! <span class="wave">✦</span></h1>
+          <p class="muted">
+            Here is your medicine expiry and safety overview.
+          </p>
+        </div>
+
+        <button class="primary-btn" data-open-modal="addModal">
+          ＋ Add Medicine
+        </button>
+
+      </section>
+
+      <!-- DASHBOARD STATISTICS -->
+      <section class="stat-grid">
+
+        <article class="stat-card mint">
+          <div class="stat-top">
+            <span>Total Medicines</span>
+            <span class="stat-icon">♢</span>
+          </div>
+          <strong>{{ total }}</strong>
+          <small>Medicines in your list</small>
+        </article>
+
+        <article class="stat-card white">
+          <div class="stat-top">
+            <span>Expiring Soon</span>
+            <span class="stat-icon amber">◷</span>
+          </div>
+          <strong>{{ expiring }}</strong>
+          <small>Within the next 30 days</small>
+        </article>
+
+        <article class="stat-card pale-green">
+          <div class="stat-top">
+            <span>Safe Medicines</span>
+            <span class="stat-icon green">✓</span>
+          </div>
+          <strong>{{ safe }}</strong>
+          <small>More than 30 days left</small>
+        </article>
+
+        <article class="stat-card pale-red">
+          <div class="stat-top">
+            <span>Expired Medicines</span>
+            <span class="stat-icon red">!</span>
+          </div>
+          <strong>{{ expired }}</strong>
+          <small>Do not use expired medicine</small>
+        </article>
+
+      </section>
+
+      <!-- QUICK ACTIONS -->
+      <section class="quick-actions">
+
+        <button class="quick teal" data-open-modal="addModal">
+          <span class="quick-icon">＋</span>
+          <span>
+            <b>Add Medicine</b>
+            <small>Save a new medicine</small>
+          </span>
+        </button>
+
+        <a class="quick orange" href="{{ url_for('settings') }}">
+          <span class="quick-icon">♧</span>
+          <span>
+            <b>Set Reminder</b>
+            <small>SMS and voice settings</small>
+          </span>
+        </a>
+
+        <button class="quick green" data-open-modal="scanModal">
+          <span class="quick-icon">▣</span>
+          <span>
+            <b>Scan Medicine</b>
+            <small>Read package using OCR</small>
+          </span>
+        </button>
+
+        <a class="quick blue" href="#reports-section">
+          <span class="quick-icon">▥</span>
+          <span>
+            <b>View Reports</b>
+            <small>Review expiry status</small>
+          </span>
+        </a>
+
+      </section>
+
+      <!-- MEDGUARD VOICE ASSISTANT -->
+      <section class="voice-assistant-panel" id="voiceAssistant">
+
+        <div class="voice-assistant-header">
+
+          <div class="voice-assistant-info">
+
+            <div class="voice-avatar" id="voiceAvatar">
+              🎙️
+            </div>
+
+            <div>
+              <p class="eyebrow">SMART VOICE FEATURE</p>
+              <h2>MedGuard Voice Assistant</h2>
+              <p class="muted">
+                Your personal medicine safety assistant
+              </p>
+              <span id="voiceStatus" aria-live="polite">
+                ● Ready to assist you
+              </span>
+            </div>
+
+          </div>
+
+          <span class="voice-live-label">VOICE ASSISTANT</span>
+
+        </div>
+
+        <div class="voice-assistant-message">
+          <p>
+            Hello! I can read your medicine safety summary aloud
+            in your selected language.
+          </p>
+        </div>
+
+        <div class="voice-assistant-actions">
+
+          <button type="button"
+                  id="speakDashboard"
+                  class="voice-start-btn">
+            🔊 Speak Dashboard Summary
+          </button>
+
+          <button type="button"
+                  id="stopVoice"
+                  class="voice-stop-btn">
+            ■ Stop Voice
+          </button>
+
+        </div>
+
+        <p class="voice-note">
+          Select English, Telugu, Hindi, Tamil or Kannada
+          in the notification language selector below.
+        </p>
+
+      </section>
+
+      <!-- MEDICINE EXPIRY NOTIFICATIONS -->
+      <section class="panel notification-panel" id="notification-section">
+
+        <div class="panel-heading">
+
+          <div>
+            <h2>Medicine Expiry Notifications</h2>
+            <p class="muted">
+              Smart medicine reminders for you and your family
+            </p>
+          </div>
+
+          <span class="pill warning">Smart Alerts</span>
+
+        </div>
+
+        <div class="notification-settings">
+
+          <label for="notificationLanguage">
+            Select Notification Language
+          </label>
+
+          <select id="notificationLanguage">
+            <option value="English">English</option>
+            <option value="Telugu">Telugu</option>
+            <option value="Hindi">Hindi</option>
+            <option value="Tamil">Tamil</option>
+            <option value="Kannada">Kannada</option>
+          </select>
+
+          <p><strong>Recipients:</strong> User and Family</p>
+
+          <p>
+            <strong>Reminder Schedule:</strong>
+            30, 15, 7, 3, 1 days before expiry and expiry day.
+          </p>
+
+          <button type="button"
+                  class="primary-btn"
+                  id="checkReminders">
+            🔔 Check Expiry Reminders
+          </button>
+
+        </div>
+
+        <div class="notification-history">
+
+          <h3>Recent Notifications</h3>
+
+          <div id="notificationList" aria-live="polite">
+            <p class="muted">
+              No new notifications. Click Check Expiry Reminders.
+            </p>
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- UPCOMING EXPIRY AND STATUS -->
+      <section class="dashboard-columns">
+
+        <article class="panel schedule-panel" id="upcoming-section">
+
+          <div class="panel-heading">
+
+            <div>
+              <h2>Upcoming Expiry Schedule</h2>
+              <p class="muted">Medicines that need attention</p>
+            </div>
+
+            <a href="#medicine-section">View all →</a>
+
+          </div>
+
+          <div class="schedule-list">
+
+            {% for m in upcoming %}
+
+            <div class="schedule-item">
+
+              <span class="schedule-symbol">♧</span>
+
+              <div class="schedule-info">
+                <b>{{ m.name }}</b>
+                <small>{{ m.expiry_date }} · Qty {{ m.quantity }}</small>
+              </div>
+
+              {% if m.days_left == 0 %}
+                <span class="pill danger">Expires today</span>
+              {% else %}
+                <span class="pill warning">
+                  {{ m.days_left }} days left
+                </span>
+              {% endif %}
+
+            </div>
+
+            {% else %}
+
+            <div class="empty-state">
+              <span>✓</span>
+              <b>No upcoming expiry alerts</b>
+              <p>
+                Your list has no medicines expiring in the next 30 days.
+              </p>
+            </div>
+
+            {% endfor %}
+
+          </div>
+
+        </article>
+
+        <article class="panel alerts-panel" id="reports-section">
+
+          <div class="panel-heading">
+            <div>
+              <h2>Expiry Status</h2>
+              <p class="muted">Medicine safety summary</p>
+            </div>
+          </div>
+
+          <div class="status-row">
+            <div>
+              <b>Expired</b>
+              <small>{{ expired }} medicine(s)</small>
+            </div>
+            <strong class="red-text">{{ expired }}</strong>
+          </div>
+
+          <div class="status-row">
+            <div>
+              <b>Expiring soon</b>
+              <small>Within 30 days</small>
+            </div>
+            <strong class="amber-text">{{ expiring }}</strong>
+          </div>
+
+          <div class="status-row">
+            <div>
+              <b>Safe</b>
+              <small>More than 30 days</small>
+            </div>
+            <strong class="green-text">{{ safe }}</strong>
+          </div>
+
+          <a class="outline-btn full-btn"
+             href="{{ url_for('settings') }}">
+            Manage reminders
+          </a>
+
+        </article>
+
+      </section>
+
+      <!-- MEDICINE INVENTORY -->
+      <section class="panel medicine-panel" id="medicine-section">
+
+        <div class="panel-heading">
+
+          <div>
+            <h2>My Medicines</h2>
+            <p class="muted">Your saved medicine inventory</p>
+          </div>
+
+          <button class="small-primary" data-open-modal="addModal">
+            ＋ Add
+          </button>
+
+        </div>
+
+        <div class="table-wrap">
+
+          <table>
+
+            <thead>
+              <tr>
+                <th>MEDICINE</th>
+                <th>BATCH</th>
+                <th>EXPIRY DATE</th>
+                <th>QUANTITY</th>
+                <th>STATUS</th>
+                <th>ACTION</th>
+              </tr>
+            </thead>
+
+            <tbody id="medicineRows">
+
+              {% for m in medicines %}
+
+              <tr data-search="{{ (m.name ~ ' ' ~ (m.batch_number or ''))|lower }}">
+
+                <td>
+                  <b class="medicine-name">♧ {{ m.name }}</b>
+                </td>
+
+                <td>{{ m.batch_number or "—" }}</td>
+                <td>{{ m.expiry_date }}</td>
+                <td>{{ m.quantity }}</td>
+
+                <td>
+                  <span class="status-badge {{ m.status|lower|replace(' ','-') }}">
+                    {{ m.status }}
+
+                    {% if m.days_left is not none and m.days_left >= 0 %}
+                      · {{ m.days_left }}d
+                    {% endif %}
+
+                  </span>
+                </td>
+
+                <td>
+
+                  <form method="POST"
+                        action="{{ url_for('delete_medicine', medicine_id=m.id) }}"
+                        onsubmit="return confirm('Delete this medicine?')">
+
+                    <button class="text-danger" type="submit">
+                      Delete
+                    </button>
+
+                  </form>
+
+                </td>
+
+              </tr>
+
+              {% else %}
+
+              <tr>
+                <td colspan="6" class="empty-table">
+                  No medicines saved yet. Select “Add Medicine” to begin.
+                </td>
+              </tr>
+
+              {% endfor %}
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+      </section>
+
+      <footer>
+        MedGuard · Medicine Expiry Detection and Smart Reminder System
+      </footer>
+
+    </div>
+  </main>
+</div>
+
+<!-- ADD MEDICINE MODAL -->
+<div class="modal-backdrop" id="addModal">
+
+  <div class="modal">
+
+    <div class="modal-head">
+      <div>
+        <p class="eyebrow">INVENTORY</p>
+        <h2>Add Medicine</h2>
+      </div>
+      <button class="close-btn" data-close-modal>×</button>
+    </div>
+
+    <form method="POST"
+          action="{{ url_for('save_medicine') }}"
+          id="medicineForm">
+
+      <input type="hidden" name="image_path" id="savedImagePath">
+
+      <div class="form-grid">
+
+        <label>
+          Medicine name *
+          <input name="name" required placeholder="e.g. Paracetamol">
+        </label>
+
+        <label>
+          Batch number
+          <input name="batch_number" placeholder="Optional">
+        </label>
+
+        <label>
+          Manufacture date
+          <input name="manufacture_date"
+                 placeholder="YYYY-MM-DD or MM/YYYY">
+        </label>
+
+        <label>
+          Expiry date *
+          <input name="expiry_date"
+                 required
+                 placeholder="YYYY-MM-DD or MM/YYYY">
+        </label>
+
+        <label>
+          Quantity
+          <input name="quantity"
+                 type="number"
+                 min="1"
+                 value="1">
+        </label>
+
+        <label class="wide">
+          Notes
+          <textarea name="notes"
+                    rows="2"
+                    placeholder="Optional notes"></textarea>
+        </label>
+
+      </div>
+
+      <div class="modal-actions">
+        <button type="button"
+                class="outline-btn"
+                data-close-modal>
+          Cancel
+        </button>
+
+        <button class="primary-btn" type="submit">
+          Save Medicine
+        </button>
+      </div>
+
+    </form>
+
+  </div>
+</div>
+
+<!-- OCR SCAN MODAL -->
+<div class="modal-backdrop" id="scanModal">
+
+  <div class="modal">
+
+    <div class="modal-head">
+      <div>
+        <p class="eyebrow">SMART SCAN</p>
+        <h2>Scan Medicine Label</h2>
+      </div>
+
+      <button class="close-btn" data-close-modal>×</button>
+    </div>
+
+    <p class="muted">
+      Upload a clear photo of the medicine label.
+      OCR suggestions must be checked against the printed package.
+    </p>
+
+    <form id="scanForm">
+
+      <!-- Existing image upload option -->
+      <label class="upload-box">
+        Choose medicine image
+
+        <input type="file"
+               id="scanImage"
+               name="image"
+               accept="image/png,image/jpeg,image/webp"
+               required>
+      </label>
+
+      <p class="muted" style="text-align:center; margin:12px 0;">
+        OR
+      </p>
+
+      <!-- Direct camera scanning option -->
+      <input type="file"
+             id="cameraInput"
+             accept="image/*"
+             capture="environment"
+             style="display:none;">
+
+      <button class="outline-btn"
+              type="button"
+              id="openCamera">
+        📷 Scan Using Camera
+      </button>
+
+      <p id="cameraStatus"
+         class="muted"
+         aria-live="polite"></p>
+
+      <!-- Uses the existing OCR form submission -->
+      <button class="primary-btn" type="submit">
+        Scan Image
+      </button>
+
+    </form>
+
+    <div id="scanResult"
+         class="scan-result"
+         aria-live="polite"></div>
+
+    <button class="outline-btn" data-close-modal>
+      Close
+    </button>
+
+  </div>
+</div>
+
+
+<!-- DIRECT CAMERA SCANNING -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const cameraInput = document.getElementById("cameraInput");
+    const scanImage = document.getElementById("scanImage");
+    const openCamera = document.getElementById("openCamera");
+    const cameraStatus = document.getElementById("cameraStatus");
+
+    if (!cameraInput || !scanImage || !openCamera || !cameraStatus) {
+        return;
+    }
+
+    // Open the device camera (rear camera on supported mobile devices)
+    openCamera.addEventListener("click", function () {
+        cameraInput.click();
+    });
+
+    // Put the captured photo into the existing OCR upload input
+    cameraInput.addEventListener("change", function () {
+        if (!cameraInput.files || cameraInput.files.length === 0) {
+            return;
+        }
+
+        const capturedImage = cameraInput.files[0];
+
+        if (!capturedImage.type.startsWith("image/")) {
+            cameraStatus.textContent = "Please capture or select a valid image.";
+            cameraInput.value = "";
+            return;
+        }
+
+        const transfer = new DataTransfer();
+        transfer.items.add(capturedImage);
+        scanImage.files = transfer.files;
+
+        cameraStatus.textContent =
+            "Camera photo selected: " + capturedImage.name +
+            ". Click Scan Image to process it.";
+    });
+});
+</script>
+
+<!-- MEDICINE DATA FOR JAVASCRIPT -->
+<script id="medicineData" type="application/json">{{ medicines | tojson }}</script>
+
+</body>
+</html>
