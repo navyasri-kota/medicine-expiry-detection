@@ -3,5 +3,4 @@ Pillow>=10.0
 python-dotenv>=1.0
 APScheduler>=3.10,<4
 twilio>=9.0
-# Optional OCR dependency; use Python 3.12 if PyTorch installation fails:
-# easyocr
+gunicorn>=23.0,<24
